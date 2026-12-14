@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Căn Phòng 3D Tương Tác — Three.js + D3.js</title>
+  <title>Căn Phòng 3D &amp; Mặt Bằng Tương Tác — Three.js + D3.js</title>
   <style>
     :root {
       --bg-page: #f8fafc;
@@ -15,7 +15,7 @@
       --border: #e2e8f0;
       --accent: #2563eb;
       --accent-dark: #1d4ed8;
-      --shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
       --radius-lg: 16px;
       --radius-md: 12px;
     }
@@ -32,8 +32,8 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .wrap {
-      max-width: 1220px;
+    .container {
+      max-width: 1240px;
       margin: 0 auto;
       padding: 16px 14px 44px;
     }
@@ -72,7 +72,7 @@
 
     h1 {
       margin: 0 0 4px;
-      font-size: clamp(1.28rem, 3.6vw, 1.8rem);
+      font-size: clamp(1.3rem, 3.6vw, 1.85rem);
       line-height: 1.25;
     }
 
@@ -82,14 +82,54 @@
       color: var(--text-muted);
     }
 
-    .grid {
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: clamp(1.1rem, 2.8vw, 1.45rem);
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .main-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 14px;
     }
 
-    @media (min-width: 960px) {
-      .grid {
+    @media (min-width: 980px) {
+      .main-grid {
         grid-template-columns: 1.15fr 0.85fr;
         align-items: start;
       }
@@ -101,7 +141,10 @@
       border-radius: var(--radius-lg);
       padding: 14px;
       box-shadow: var(--shadow);
+      margin-bottom: 14px;
     }
+
+    .card:last-child { margin-bottom: 0; }
 
     .card-head {
       display: flex;
@@ -126,15 +169,15 @@
 
     .pill {
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--bg-accent);
-      color: var(--accent-dark);
-      border: 1px solid #bfdbfe;
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border);
     }
 
-    .frame-pad {
+    .viewport-wrap {
       padding: 6px;
       background: #f8fafc;
       border: 1px dashed #cbd5e1;
@@ -144,7 +187,7 @@
     .scene-box {
       position: relative;
       width: 100%;
-      height: clamp(290px, 48vh, 450px);
+      height: clamp(300px, 49vh, 460px);
       border-radius: 10px;
       overflow: hidden;
       background: #e0f2fe;
@@ -195,18 +238,17 @@
     .fallback-box h3 { margin: 0 0 6px; font-size: 1.05rem; }
     .fallback-box p { margin: 0 0 12px; font-size: 0.88rem; color: var(--text-muted); max-width: 340px; }
 
-    .scroll-hint {
+    .scroll-note {
       margin: 8px 0 10px;
       font-size: 12px;
       color: var(--text-muted);
       text-align: center;
     }
 
-    .controls {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
+      gap: 7px;
       margin-bottom: 10px;
     }
 
@@ -218,13 +260,14 @@
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
-      padding: 7px 12px;
+      padding: 7px 11px;
       border-radius: 9px;
       cursor: pointer;
       min-height: 36px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      transition: background-color 0.15s, border-color 0.15s;
     }
 
     .btn:hover { background: var(--bg-soft); }
@@ -234,42 +277,81 @@
       border-color: var(--accent-dark);
     }
 
-    .selected-banner {
+    .inspector {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px;
+    }
+
+    .inspector-top {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 12.5px;
-    }
-
-    .selected-title {
-      font-weight: 800;
-      color: var(--accent-dark);
-    }
-
-    .chart-filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
       margin-bottom: 10px;
     }
 
-    .chart-filters select {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      background: #fff;
-      color: var(--text-main);
+    .selected-name {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--accent-dark);
     }
 
-    .legend {
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .slider-grid { grid-template-columns: 1fr; }
+    }
+
+    .slider-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .slider-box input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .palette-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1.5px #cbd5e1;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .swatch-btn.selected {
+      box-shadow: 0 0 0 2.5px var(--text-main);
+    }
+
+    .legend-row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px 14px;
@@ -278,7 +360,7 @@
       margin-bottom: 8px;
     }
 
-    .legend span {
+    .legend-item {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -293,18 +375,45 @@
       display: inline-block;
     }
 
-    .dot.sel { background: #0f172a; }
+    .dot.active { background: #0f172a; }
 
-    #rank-chart {
+    #floorplan-wrap, #rank-wrap {
       width: 100%;
       overflow: hidden;
     }
 
-    #rank-chart svg {
+    #floorplan-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      touch-action: none;
+    }
+
+    #rank-wrap svg {
       display: block;
       width: 100%;
       height: auto;
       touch-action: pan-y;
+    }
+
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-controls select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text-main);
     }
 
     .footer {
@@ -320,81 +429,151 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="container">
     <header class="header">
       <div class="badge-row">
         <span class="badge">🏠 Căn phòng 3D (6.0m × 5.0m)</span>
-        <span class="badge demo">📊 Dữ liệu minh họa nội thất</span>
+        <span class="badge demo">📊 Dữ liệu nội thất &amp; chi phí minh họa</span>
       </div>
-      <h1>Không Gian Căn Phòng 3D &amp; Xếp Hạng Nội Thất</h1>
+      <h1>Không Gian Căn Phòng 3D &amp; Mặt Bằng Tương Tác</h1>
       <p class="subtitle">
-        Trang tĩnh một file (Three.js + D3.js qua CDN) — chạm chọn đồ vật trong 3D để camera bay tới, bật/tắt đèn cây ấm áp và đồng bộ biểu đồ D3.js.
+        Trang tĩnh một file (Three.js + D3.js qua CDN) — chạm chọn đồ vật trong 3D, kéo thả trực tiếp trên mặt bằng 2D và xem biểu đồ xếp hạng đồng bộ hai chiều.
       </p>
     </header>
 
-    <main class="grid">
-      <section class="card" aria-labelledby="scene-title">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title" id="scene-title">Cảnh 3D Căn Phòng (6.0m × 5.0m)</h2>
-            <p class="card-desc">Kéo để xoay góc • Chạm vào đồ vật để chọn và bay camera tới</p>
+    <section class="kpi-grid" aria-label="Chỉ số phòng">
+      <div class="kpi-card">
+        <div class="kpi-label">Nội thất đang hiện</div>
+        <div class="kpi-value" id="kpi-count">9 / 9</div>
+        <div class="kpi-sub">Món đồ trong phòng 30.0 m²</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Chiếm sàn</div>
+        <div class="kpi-value" id="kpi-area">0.0 m²</div>
+        <div class="kpi-sub" id="kpi-area-pct">0% diện tích sàn</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Lối đi trống</div>
+        <div class="kpi-value" id="kpi-walkway">0%</div>
+        <div class="kpi-sub">Ước lượng không gian mở</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ước tính chi phí</div>
+        <div class="kpi-value" id="kpi-cost">0 tr</div>
+        <div class="kpi-sub">Đơn vị minh họa (triệu đồng)</div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div>
+        <section class="card" aria-labelledby="scene-heading">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="scene-heading">Không gian phòng 3D (Three.js)</h2>
+              <p class="card-desc">Kéo để xoay góc • Chạm vào đồ vật để chọn và bay camera tới</p>
+            </div>
+            <span class="pill" id="cam-label">Góc: Toàn cảnh</span>
           </div>
-          <span class="pill" id="selected-pill">Đang chọn: Giường ngủ</span>
-        </div>
 
-        <div class="frame-pad">
-          <div class="scene-box" id="scene-box" role="region" aria-label="Khung cảnh 3D căn phòng">
-            <div class="scene-hint">👆 Kéo 1 ngón xoay • 2 ngón thu phóng • Chạm đồ vật để chọn</div>
+          <div class="viewport-wrap">
+            <div class="scene-box" id="scene-box" role="region" aria-label="Khung cảnh 3D căn phòng">
+              <div class="scene-hint">👆 Kéo 1 ngón xoay • 2 ngón thu phóng • Chạm đồ vật để chọn</div>
+            </div>
           </div>
-        </div>
 
-        <p class="scroll-hint">Vuốt quanh viền hoặc các nút điều khiển để cuộn trang mượt mà trên điện thoại.</p>
+          <p class="scroll-note">Vuốt quanh viền hoặc các nút điều khiển để cuộn trang mượt mà trên điện thoại.</p>
 
-        <div class="controls">
-          <button type="button" class="btn active" id="btn-lamp">💡 Đèn cây ấm áp: Bật</button>
-          <button type="button" class="btn" id="btn-reset-view">↺ Đặt lại góc nhìn</button>
-        </div>
-
-        <div class="selected-banner" id="selected-info">
-          <div>
-            Món đồ: <span class="selected-title" id="info-name">Giường ngủ</span>
+          <div class="toolbar" id="preset-bar">
+            <button type="button" class="btn active" data-cam="overview">Toàn cảnh</button>
+            <button type="button" class="btn" data-cam="top">Từ trên xuống</button>
+            <button type="button" class="btn" data-cam="desk">Góc bàn học</button>
+            <button type="button" class="btn" data-cam="rest">Góc nghỉ ngơi</button>
           </div>
-          <div id="info-metrics">Diện tích: 3.20 m² • Chi phí minh họa: 8.5 tr • Tần suất: 92/100</div>
-        </div>
-      </section>
 
-      <section class="card" aria-labelledby="chart-title">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title" id="chart-title">Biểu Đồ Xếp Hạng Nội Thất (D3.js)</h2>
-            <p class="card-desc">Chạm vào cột để chọn món đồ và bay camera tới trong cảnh 3D</p>
+          <div class="toolbar">
+            <button type="button" class="btn active" id="btn-lamp">💡 Đèn ấm: Bật</button>
+            <button type="button" class="btn active" id="btn-labels">🏷️ Nhãn tên: Bật</button>
+            <button type="button" class="btn" id="btn-autorotate">🔄 Tự xoay: Tắt</button>
+            <button type="button" class="btn" id="btn-reset-all">↺ Khôi phục</button>
           </div>
-        </div>
 
-        <div class="chart-filters">
-          <select id="metric-select" aria-label="Chọn chỉ số xếp hạng">
-            <option value="area">Diện tích sàn (m²)</option>
-            <option value="cost">Chi phí minh họa (triệu đ)</option>
-            <option value="usage">Tần suất sử dụng (0–100)</option>
-          </select>
-          <select id="sort-select" aria-label="Chọn thứ tự sắp xếp">
-            <option value="desc">Cao → Thấp</option>
-            <option value="asc">Thấp → Cao</option>
-            <option value="name">Tên A → Z</option>
-          </select>
-        </div>
+          <div class="inspector" id="inspector">
+            <div class="inspector-top">
+              <div>Đang chọn: <span class="selected-name" id="sel-name">Giường ngủ</span></div>
+              <button type="button" class="btn" id="btn-toggle-vis">👁️ Ẩn/Hiện</button>
+            </div>
 
-        <div class="legend">
-          <span><i class="dot"></i> Cột đồ nội thất (dữ liệu minh họa)</span>
-          <span><i class="dot sel"></i> Món đồ đang chọn (đồng bộ 3D)</span>
-        </div>
+            <div class="slider-grid">
+              <div class="slider-box">
+                <div class="slider-label">
+                  <span>Vị trí X (ngang)</span>
+                  <span id="val-x">-1.85 m</span>
+                </div>
+                <input type="range" id="slider-x" min="-2.1" max="2.1" step="0.05" value="-1.85" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-label">
+                  <span>Vị trí Z (sâu)</span>
+                  <span id="val-z">-1.40 m</span>
+                </div>
+                <input type="range" id="slider-z" min="-1.4" max="1.4" step="0.05" value="-1.15" />
+              </div>
+            </div>
 
-        <div id="rank-chart" aria-label="Biểu đồ xếp hạng 9 món đồ nội thất"></div>
-      </section>
-    </main>
+            <div class="toolbar" style="margin-bottom:8px;">
+              <button type="button" class="btn" id="btn-rot-left">↶ Xoay -45°</button>
+              <button type="button" class="btn" id="btn-rot-right">↷ Xoay +45°</button>
+            </div>
+
+            <div class="palette-row" id="palette-row">
+              <span style="font-size:12px;font-weight:600;color:var(--text-muted);">Màu chủ đạo:</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card" aria-labelledby="fp-heading">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="fp-heading">Mặt bằng kéo-thả 2D (D3.js)</h2>
+              <p class="card-desc">Kéo thả đồ vật trên mặt bằng để di chuyển mô hình 3D ngay lập tức</p>
+            </div>
+            <span class="pill">6.0m × 5.0m</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot"></i> Nội thất (kéo thả / chạm)</span>
+            <span class="legend-item"><i class="dot active"></i> Đang chọn</span>
+          </div>
+          <div id="floorplan-wrap" aria-label="Mặt bằng kéo thả 2D kích thước 6.0m x 5.0m"></div>
+        </section>
+
+        <section class="card" aria-labelledby="rank-heading">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="rank-heading">Biểu đồ xếp hạng đồ vật (D3.js)</h2>
+              <p class="card-desc">Chạm vào cột để chọn món đồ và bay camera tới</p>
+            </div>
+          </div>
+          <div class="chart-controls">
+            <select id="metric-select" aria-label="Chọn chỉ số">
+              <option value="area">Diện tích sàn (m²)</option>
+              <option value="cost">Chi phí minh họa (triệu đ)</option>
+              <option value="usage">Tần suất sử dụng (0–100)</option>
+            </select>
+            <select id="sort-select" aria-label="Sắp xếp">
+              <option value="desc">Cao → Thấp</option>
+              <option value="asc">Thấp → Cao</option>
+              <option value="name">Tên A → Z</option>
+            </select>
+          </div>
+          <div id="rank-wrap" aria-label="Biểu đồ xếp hạng nội thất"></div>
+        </section>
+      </div>
+    </div>
 
     <footer class="footer">
-      Trang tĩnh <code>index.html</code> chạy trên trình duyệt với <strong>Three.js</strong> &amp; <strong>D3.js</strong>. Các số liệu diện tích, chi phí và tần suất sử dụng là <strong>dữ liệu minh họa</strong>.
+      File tĩnh <code>index.html</code> chạy trên trình duyệt với <strong>Three.js</strong> &amp; <strong>D3.js</strong>. Các số liệu diện tích ước tính, chi phí và tần suất sử dụng là <strong>dữ liệu minh họa</strong>.
     </footer>
   </div>
 
@@ -406,154 +585,300 @@
 
       const ROOM_W = 6.0;
       const ROOM_D = 5.0;
+      const ROOM_AREA = ROOM_W * ROOM_D; // 30.0 m²
 
-      // Danh sách 9 món đồ nội thất kèm kích thước, tọa độ, màu sắc và chỉ số minh họa
-      const FURNITURE_DATA = [
-        { id: "bed", name: "Giường ngủ", w: 1.6, d: 2.0, h: 0.52, x: -1.85, z: -1.15, color: "#3b82f6", cost: 8.5, usage: 92 },
-        { id: "desk", name: "Bàn học & Laptop", w: 1.3, d: 0.75, h: 0.76, x: 1.9, z: -1.75, color: "#d97706", cost: 5.2, usage: 88 },
-        { id: "wardrobe", name: "Tủ quần áo", w: 1.2, d: 0.6, h: 2.0, x: -2.15, z: 1.85, color: "#64748b", cost: 6.8, usage: 70 },
-        { id: "bookshelf", name: "Kệ sách đứng", w: 0.45, d: 0.9, h: 1.75, x: 2.52, z: -0.35, color: "#8b5cf6", cost: 2.4, usage: 65 },
-        { id: "sofa", name: "Ghế sofa nhỏ", w: 1.35, d: 0.8, h: 0.72, x: 0.25, z: 1.82, color: "#ec4899", cost: 4.6, usage: 76 },
-        { id: "table", name: "Bàn trà tròn", w: 0.75, d: 0.75, h: 0.42, x: 0.25, z: 0.65, color: "#f59e0b", cost: 1.5, usage: 58 },
-        { id: "rug", name: "Thảm trải sàn", w: 2.1, d: 1.6, h: 0.024, x: 0.25, z: 1.25, color: "#10b981", cost: 1.8, usage: 80 },
-        { id: "lamp", name: "Đèn cây đứng", w: 0.42, d: 0.42, h: 1.65, x: 1.48, z: 1.85, color: "#fbbf24", cost: 1.2, usage: 74 },
-        { id: "plant", name: "Cây xanh góc phòng", w: 0.5, d: 0.5, h: 0.55, x: 2.42, z: 1.92, color: "#16a34a", cost: 0.9, usage: 60 }
+      const COLORS = [
+        { name: "Xanh dương", hex: "#3b82f6" },
+        { name: "Gỗ sồi", hex: "#d97706" },
+        { name: "Hồng phấn", hex: "#ec4899" },
+        { name: "Xanh ngọc", hex: "#10b981" },
+        { name: "Tím nhạt", hex: "#8b5cf6" },
+        { name: "Xám đá", hex: "#64748b" },
+        { name: "Kem sữa", hex: "#f59e0b" }
       ];
 
+      const INITIAL_ITEMS = [
+        { id: "bed", short: "Giường", name: "Giường ngủ", w: 1.6, d: 2.0, h: 0.52, x: -1.85, z: -1.15, rot: 0, color: "#3b82f6", cost: 8.5, usage: 92, visible: true },
+        { id: "desk", short: "Bàn học", name: "Bàn học & Laptop", w: 1.3, d: 0.75, h: 0.76, x: 1.9, z: -1.8, rot: 0, color: "#d97706", cost: 5.2, usage: 88, visible: true },
+        { id: "wardrobe", short: "Tủ", name: "Tủ quần áo", w: 1.2, d: 0.6, h: 2.0, x: -2.15, z: 1.85, rot: 0, color: "#64748b", cost: 6.8, usage: 70, visible: true },
+        { id: "bookshelf", short: "Kệ sách", name: "Kệ sách đứng", w: 0.45, d: 0.9, h: 1.75, x: 2.5, z: -0.35, rot: 0, color: "#8b5cf6", cost: 2.4, usage: 65, visible: true },
+        { id: "sofa", short: "Sofa", name: "Ghế sofa nhỏ", w: 1.35, d: 0.8, h: 0.72, x: 0.35, z: 1.8, rot: 0, color: "#ec4899", cost: 4.6, usage: 76, visible: true },
+        { id: "table", short: "Bàn trà", name: "Bàn trà tròn", w: 0.75, d: 0.75, h: 0.42, x: 0.35, z: 0.65, rot: 0, color: "#f59e0b", cost: 1.5, usage: 58, visible: true },
+        { id: "rug", short: "Thảm", name: "Thảm trải sàn", w: 2.1, d: 1.6, h: 0.025, x: 0.35, z: 1.25, rot: 0, color: "#10b981", cost: 1.8, usage: 80, visible: true },
+        { id: "lamp", short: "Đèn", name: "Đèn cây đứng", w: 0.42, d: 0.42, h: 1.65, x: 1.55, z: 1.85, rot: 0, color: "#f59e0b", cost: 1.2, usage: 74, visible: true },
+        { id: "plant", short: "Cây", name: "Cây xanh góc phòng", w: 0.5, d: 0.5, h: 0.55, x: 2.42, z: 1.92, rot: 0, color: "#16a34a", cost: 0.9, usage: 60, visible: true }
+      ];
+
+      let items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
       let selectedId = "bed";
-      let warmLampOn = true;
-      let renderChartFn = function () {};
+      let warmLightOn = true;
+      let showLabels = true;
+      let autoRotate = false;
 
-      const elSelectedPill = document.getElementById("selected-pill");
-      const elInfoName = document.getElementById("info-name");
-      const elInfoMetrics = document.getElementById("info-metrics");
-      const elBtnLamp = document.getElementById("btn-lamp");
-      const elBtnReset = document.getElementById("btn-reset-view");
-      const elSceneBox = document.getElementById("scene-box");
+      const sceneBox = document.getElementById("scene-box");
+      const camLabel = document.getElementById("cam-label");
+      const sliderX = document.getElementById("slider-x");
+      const sliderZ = document.getElementById("slider-z");
+      const valX = document.getElementById("val-x");
+      const valZ = document.getElementById("val-z");
+      const selName = document.getElementById("sel-name");
 
-      function getItemById(id) {
-        return FURNITURE_DATA.find((item) => item.id === id) || FURNITURE_DATA[0];
+      function clampPosition(item) {
+        const rad = ((item.rot % 360) * Math.PI) / 180;
+        const cosA = Math.abs(Math.cos(rad));
+        const sinA = Math.abs(Math.sin(rad));
+        const effW = item.w * cosA + item.d * sinA;
+        const effD = item.w * sinA + item.d * cosA;
+        const maxX = Math.max(0.3, ROOM_W / 2 - effW / 2 - 0.1);
+        const maxZ = Math.max(0.3, ROOM_D / 2 - effD / 2 - 0.1);
+        item.x = Math.max(-maxX, Math.min(maxX, item.x));
+        item.z = Math.max(-maxZ, Math.min(maxZ, item.z));
+        return { maxX, maxZ };
       }
 
-      function updateSelectedUI() {
-        const item = getItemById(selectedId);
-        const area = (item.w * item.d).toFixed(2);
-        elSelectedPill.textContent = "Đang chọn: " + item.name;
-        elInfoName.textContent = item.name;
-        elInfoMetrics.textContent =
-          "Diện tích: " + area + " m² • Chi phí minh họa: " + item.cost.toFixed(1) + " tr • Tần suất: " + item.usage + "/100";
+      // KPIs theo công thức diện tích chiếm sàn & lối đi trống
+      function updateKPIs() {
+        const visibleItems = items.filter((d) => d.visible);
+        const occupiedArea = visibleItems.reduce((sum, d) => sum + d.w * d.d, 0);
+        const occupiedPct = Math.min(100, (occupiedArea / ROOM_AREA) * 100);
+        const walkwayPct = Math.max(0, Math.min(100, 100 - occupiedPct * 1.15));
+        const totalCost = visibleItems.reduce((sum, d) => sum + d.cost, 0);
+
+        document.getElementById("kpi-count").textContent = visibleItems.length + " / " + items.length;
+        document.getElementById("kpi-area").textContent = occupiedArea.toFixed(1) + " m²";
+        document.getElementById("kpi-area-pct").textContent = Math.round(occupiedPct) + "% diện tích sàn";
+        document.getElementById("kpi-walkway").textContent = Math.round(walkwayPct) + "%";
+        document.getElementById("kpi-cost").textContent = totalCost.toFixed(1) + " tr";
+      }
+
+      // Màu sắc swatch
+      const paletteRow = document.getElementById("palette-row");
+      COLORS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch-btn";
+        btn.style.backgroundColor = c.hex;
+        btn.title = c.name;
+        btn.addEventListener("click", function () {
+          const sel = items.find((d) => d.id === selectedId);
+          if (!sel) return;
+          sel.color = c.hex;
+          updateAll(false);
+        });
+        paletteRow.appendChild(btn);
+      });
+
+      function syncInspector() {
+        const sel = items.find((d) => d.id === selectedId) || items[0];
+        selectedId = sel.id;
+        selName.textContent = sel.name + (sel.visible ? "" : " (Đang ẩn)");
+        const bounds = clampPosition(sel);
+        sliderX.min = (-bounds.maxX).toFixed(2);
+        sliderX.max = bounds.maxX.toFixed(2);
+        sliderX.value = sel.x.toFixed(2);
+        sliderZ.min = (-bounds.maxZ).toFixed(2);
+        sliderZ.max = bounds.maxZ.toFixed(2);
+        sliderZ.value = sel.z.toFixed(2);
+        valX.textContent = sel.x.toFixed(2) + " m";
+        valZ.textContent = sel.z.toFixed(2) + " m";
+
+        paletteRow.querySelectorAll(".swatch-btn").forEach((b, idx) => {
+          b.classList.toggle("selected", COLORS[idx].hex.toLowerCase() === sel.color.toLowerCase());
+        });
       }
 
       // =========================================================
-      // 1. D3.js Biểu đồ xếp hạng đồ nội thất (tương tác chạm)
+      // 1. D3.js Mặt bằng kéo-thả 2D (6.0m x 5.0m) & Biểu đồ xếp hạng
       // =========================================================
-      const chartContainer = document.getElementById("rank-chart");
-      const metricSelect = document.getElementById("metric-select");
-      const sortSelect = document.getElementById("sort-select");
+      const d3Available = typeof window.d3 !== "undefined";
+      const fpWrap = document.getElementById("floorplan-wrap");
+      const rankWrap = document.getElementById("rank-wrap");
+      const metricSel = document.getElementById("metric-select");
+      const sortSel = document.getElementById("sort-select");
 
-      function getMetricValue(item, metric) {
-        if (metric === "area") return +(item.w * item.d).toFixed(2);
-        if (metric === "cost") return item.cost;
-        return item.usage;
+      let renderFloorplan = function () {};
+      let renderRankChart = function () {};
+
+      function getMetricVal(d, metric) {
+        if (metric === "area") return +(d.w * d.d).toFixed(2);
+        if (metric === "cost") return d.cost;
+        return d.usage;
       }
 
-      function getMetricUnit(metric) {
-        if (metric === "area") return " m²";
-        if (metric === "cost") return " tr";
-        return "";
-      }
+      if (!d3Available) {
+        fpWrap.innerHTML = '<div style="padding:14px;font-size:12.5px;color:#991b1b;background:#fef2f2;border-radius:10px;">Không tải được D3.js từ CDN.</div>';
+        rankWrap.innerHTML = '<div style="padding:14px;font-size:12.5px;color:#991b1b;background:#fef2f2;border-radius:10px;">Không tải được D3.js từ CDN.</div>';
+      } else {
+        const fpSvg = d3.select(fpWrap).append("svg").attr("preserveAspectRatio", "xMidYMid meet");
+        const fpRoomRect = fpSvg.append("rect").attr("rx", 8).attr("fill", "#fef3c7").attr("stroke", "#94a3b8").attr("stroke-width", 2);
+        const fpGridGroup = fpSvg.append("g");
+        const fpItemsGroup = fpSvg.append("g");
 
-      if (typeof window.d3 !== "undefined") {
-        const svg = d3.select(chartContainer).append("svg").attr("preserveAspectRatio", "xMidYMid meet");
-        const gRoot = svg.append("g");
-        const gAxisY = gRoot.append("g");
-        const gBars = gRoot.append("g");
-        const gLabels = gRoot.append("g");
-        const gHits = gRoot.append("g");
+        renderFloorplan = function () {
+          const width = Math.max(280, fpWrap.clientWidth || 400);
+          const pad = 16;
+          const roomW = Math.max(220, width - pad * 2);
+          const roomH = Math.round(roomW * (ROOM_D / ROOM_W));
+          const totalH = roomH + pad * 2;
 
-        renderChartFn = function () {
-          const width = Math.max(280, chartContainer.clientWidth || 400);
-          const narrow = width < 420;
-          const height = narrow ? 285 : 310;
-          const margin = {
-            top: 8,
-            right: narrow ? 46 : 54,
-            bottom: 14,
-            left: narrow ? 104 : 124
-          };
-          const innerW = Math.max(120, width - margin.left - margin.right);
-          const innerH = Math.max(180, height - margin.top - margin.bottom);
+          fpSvg.attr("viewBox", "0 0 " + width + " " + totalH);
+          fpRoomRect.attr("x", pad).attr("y", pad).attr("width", roomW).attr("height", roomH);
 
-          svg.attr("viewBox", "0 0 " + width + " " + height);
-          gRoot.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+          const gridX = d3.range(1, 6).map((i) => pad + (roomW * i) / 6);
+          const gridY = d3.range(1, 5).map((i) => pad + (roomH * i) / 5);
 
-          const metric = metricSelect.value;
-          const sortMode = sortSelect.value;
-          const sorted = FURNITURE_DATA.slice().sort((a, b) => {
-            if (sortMode === "desc") return getMetricValue(b, metric) - getMetricValue(a, metric);
-            if (sortMode === "asc") return getMetricValue(a, metric) - getMetricValue(b, metric);
-            return a.name.localeCompare(b.name, "vi");
+          fpGridGroup.selectAll("line.gx").data(gridX).join("line")
+            .attr("class", "gx").attr("x1", (d) => d).attr("x2", (d) => d)
+            .attr("y1", pad).attr("y2", pad + roomH)
+            .attr("stroke", "#fde68a").attr("stroke-dasharray", "3,3");
+
+          fpGridGroup.selectAll("line.gy").data(gridY).join("line")
+            .attr("class", "gy").attr("x1", pad).attr("x2", pad + roomW)
+            .attr("y1", (d) => d).attr("y2", (d) => d)
+            .attr("stroke", "#fde68a").attr("stroke-dasharray", "3,3");
+
+          const ordered = items.slice().sort((a, b) => (a.id === "rug" ? -1 : b.id === "rug" ? 1 : 0));
+          const nodes = fpItemsGroup.selectAll("g.fp-node").data(ordered, (d) => d.id);
+
+          const enter = nodes.enter().append("g").attr("class", "fp-node").style("cursor", "grab");
+          enter.append("rect").attr("rx", 5);
+          enter.append("text")
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "central")
+            .style("font-size", width < 380 ? "9px" : "10px")
+            .style("font-weight", "700")
+            .style("pointer-events", "none");
+
+          const merged = enter.merge(nodes).style("display", (d) => (d.visible ? null : "none"));
+
+          merged.each(function (d) {
+            const isRug = d.id === "rug";
+            const pw = (d.w / ROOM_W) * roomW;
+            const ph = (d.d / ROOM_D) * roomH;
+            const cx = pad + ((d.x + ROOM_W / 2) / ROOM_W) * roomW;
+            const cy = pad + ((d.z + ROOM_D / 2) / ROOM_D) * roomH;
+            const g = d3.select(this);
+            g.attr("transform", "translate(" + cx + "," + cy + ") rotate(" + d.rot + ")");
+            g.select("rect")
+              .attr("x", -pw / 2)
+              .attr("y", -ph / 2)
+              .attr("width", pw)
+              .attr("height", ph)
+              .attr("fill", d.color)
+              .attr("fill-opacity", isRug ? 0.35 : 0.9)
+              .attr("stroke", d.id === selectedId ? "#0f172a" : "#ffffff")
+              .attr("stroke-width", d.id === selectedId ? 2.5 : 1.2);
+            g.select("text")
+              .attr("y", isRug ? -ph / 2 + 11 : 0)
+              .style("fill", isRug ? "#065f46" : "#ffffff")
+              .text(d.short);
           });
 
-          const yScale = d3
-            .scaleBand()
-            .domain(sorted.map((d) => d.id))
-            .range([0, innerH])
-            .padding(0.24);
+          merged.call(
+            d3.drag()
+              .on("start", function (event, d) {
+                selectedId = d.id;
+                updateAll(false);
+              })
+              .on("drag", function (event, d) {
+                d.x += (event.dx / roomW) * ROOM_W;
+                d.z += (event.dy / roomH) * ROOM_D;
+                clampPosition(d);
+                updateAll(false);
+              })
+          );
 
-          const maxVal = Math.max(1, d3.max(sorted, (d) => getMetricValue(d, metric)) || 1);
-          const xScale = d3.scaleLinear().domain([0, maxVal * 1.12]).range([0, innerW]);
+          merged.on("click", function (event, d) {
+            event.stopPropagation();
+            selectedId = d.id;
+            updateAll(true);
+          });
+        };
 
-          gAxisY
+        const rankSvg = d3.select(rankWrap).append("svg").attr("preserveAspectRatio", "xMidYMid meet");
+        const rankRoot = rankSvg.append("g");
+        const rankAxisY = rankRoot.append("g");
+        const rankBars = rankRoot.append("g");
+        const rankLabels = rankRoot.append("g");
+        const rankHits = rankRoot.append("g");
+
+        renderRankChart = function () {
+          const width = Math.max(280, rankWrap.clientWidth || 400);
+          const narrow = width < 400;
+          const height = narrow ? 255 : 275;
+          const margin = {
+            top: 8,
+            right: narrow ? 42 : 48,
+            bottom: 14,
+            left: narrow ? 96 : 114
+          };
+          const innerW = Math.max(120, width - margin.left - margin.right);
+          const innerH = Math.max(170, height - margin.top - margin.bottom);
+
+          rankSvg.attr("viewBox", "0 0 " + width + " " + height);
+          rankRoot.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+          const metric = metricSel.value;
+          const sortMode = sortSel.value;
+          const list = items.filter((d) => d.visible).slice();
+
+          if (sortMode === "desc") list.sort((a, b) => getMetricVal(b, metric) - getMetricVal(a, metric));
+          else if (sortMode === "asc") list.sort((a, b) => getMetricVal(a, metric) - getMetricVal(b, metric));
+          else list.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+
+          const yScale = d3.scaleBand().domain(list.map((d) => d.id)).range([0, innerH]).padding(0.22);
+          const maxV = Math.max(1, d3.max(list, (d) => getMetricVal(d, metric)) || 1);
+          const xScale = d3.scaleLinear().domain([0, maxV * 1.12]).range([0, innerW]);
+
+          rankAxisY
             .call(
               d3
                 .axisLeft(yScale)
                 .tickSize(0)
                 .tickPadding(6)
-                .tickFormat((id) => getItemById(id).name)
+                .tickFormat((id) => list.find((i) => i.id === id)?.name || id)
             )
             .select(".domain")
             .remove();
 
-          gAxisY
+          rankAxisY
             .selectAll("text")
-            .style("font-size", narrow ? "10.5px" : "11.5px")
+            .style("font-size", narrow ? "10px" : "11px")
             .style("font-weight", (id) => (id === selectedId ? "800" : "600"))
             .style("fill", (id) => (id === selectedId ? "#1d4ed8" : "#1e293b"));
 
-          gBars
-            .selectAll("rect.rank-bar")
-            .data(sorted, (d) => d.id)
+          rankBars
+            .selectAll("rect.r-bar")
+            .data(list, (d) => d.id)
             .join("rect")
-            .attr("class", "rank-bar")
+            .attr("class", "r-bar")
             .attr("x", 0)
             .attr("y", (d) => yScale(d.id))
             .attr("height", yScale.bandwidth())
-            .attr("width", (d) => Math.max(4, xScale(getMetricValue(d, metric))))
-            .attr("rx", 5)
+            .attr("width", (d) => Math.max(4, xScale(getMetricVal(d, metric))))
+            .attr("rx", 4)
             .attr("fill", (d) => (d.id === selectedId ? "#1d4ed8" : d.color))
-            .attr("opacity", (d) => (d.id === selectedId ? 1 : 0.86))
             .attr("stroke", (d) => (d.id === selectedId ? "#0f172a" : "none"))
             .attr("stroke-width", (d) => (d.id === selectedId ? 1.8 : 0));
 
-          gLabels
-            .selectAll("text.rank-val")
-            .data(sorted, (d) => d.id)
+          rankLabels
+            .selectAll("text.r-val")
+            .data(list, (d) => d.id)
             .join("text")
-            .attr("class", "rank-val")
-            .attr("x", (d) => Math.max(4, xScale(getMetricValue(d, metric))) + 6)
+            .attr("class", "r-val")
+            .attr("x", (d) => Math.max(4, xScale(getMetricVal(d, metric))) + 6)
             .attr("y", (d) => yScale(d.id) + yScale.bandwidth() / 2)
             .attr("dominant-baseline", "central")
-            .style("font-size", narrow ? "10.5px" : "11px")
+            .style("font-size", narrow ? "10px" : "11px")
             .style("font-weight", "700")
             .style("fill", "#0f172a")
-            .text((d) => getMetricValue(d, metric) + getMetricUnit(metric));
+            .text((d) => getMetricVal(d, metric));
 
-          gHits
-            .selectAll("rect.rank-hit")
-            .data(sorted, (d) => d.id)
+          rankHits
+            .selectAll("rect.r-hit")
+            .data(list, (d) => d.id)
             .join("rect")
-            .attr("class", "rank-hit")
+            .attr("class", "r-hit")
             .attr("x", -margin.left)
             .attr("y", (d) => yScale(d.id))
             .attr("width", width)
@@ -562,39 +887,48 @@
             .style("cursor", "pointer")
             .on("click", function (event, d) {
               event.stopPropagation();
-              selectFurniture(d.id, true);
+              selectedId = d.id;
+              updateAll(true);
             });
         };
 
-        renderChartFn();
-        metricSelect.addEventListener("change", renderChartFn);
-        sortSelect.addEventListener("change", renderChartFn);
+        renderFloorplan();
+        renderRankChart();
 
         if (typeof ResizeObserver !== "undefined") {
-          new ResizeObserver(renderChartFn).observe(chartContainer);
+          new ResizeObserver(function () {
+            renderFloorplan();
+            renderRankChart();
+          }).observe(fpWrap);
         } else {
-          window.addEventListener("resize", renderChartFn);
+          window.addEventListener("resize", function () {
+            renderFloorplan();
+            renderRankChart();
+          });
         }
       }
 
-      // =========================================================
-      // 2. Three.js Cảnh 3D Căn Phòng & 9 Món Đồ Nội Thất
-      // =========================================================
-      let focusFurnitureCamera = function () {};
-      let resetRoomCamera = function () {};
-      let applyLampState = function () {};
-      let highlightSelectedThree = function () {};
+      metricSel.addEventListener("change", renderRankChart);
+      sortSel.addEventListener("change", renderRankChart);
 
-      function showFallback(title, desc) {
-        const old = elSceneBox.querySelector(".fallback-box");
+      // =========================================================
+      // 2. Three.js Cảnh 3D Căn Phòng (6.0m x 5.0m) & 9 Món Đồ
+      // =========================================================
+      let syncThreeFromState = function () {};
+      let setCameraPreset = function () {};
+      let applyLampLight = function () {};
+      let stepAutoRotate = function () {};
+
+      function showSceneFallback(title, desc) {
+        const old = sceneBox.querySelector(".fallback-box");
         if (old) old.remove();
         const div = document.createElement("div");
         div.className = "fallback-box";
         div.innerHTML = "<h3>" + title + "</h3><p>" + desc + "</p>";
-        elSceneBox.appendChild(div);
+        sceneBox.appendChild(div);
       }
 
-      function supportsWebGL() {
+      function hasWebGL() {
         try {
           const canvas = document.createElement("canvas");
           return !!(
@@ -608,142 +942,160 @@
         }
       }
 
-      if (typeof window.THREE === "undefined" || !supportsWebGL()) {
-        showFallback(
-          "Không thể khởi tạo cảnh 3D WebGL",
-          "Trình duyệt hoặc thiết bị hiện tại không hỗ trợ WebGL hoặc chưa tải được Three.js. Biểu đồ D3.js vẫn hoạt động bình thường."
+      if (typeof window.THREE === "undefined" || !hasWebGL()) {
+        showSceneFallback(
+          "Không thể hiển thị cảnh 3D WebGL",
+          "Trình duyệt hoặc thiết bị hiện tại không hỗ trợ WebGL hoặc chưa tải được Three.js. Mặt bằng 2D và biểu đồ D3.js vẫn hoạt động bình thường."
         );
       } else {
-        initThree();
+        initThreeScene();
       }
 
-      function initThree() {
+      function initThreeScene() {
         let renderer;
         try {
           renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         } catch (_) {
-          showFallback(
-            "Lỗi khởi tạo ngữ cảnh 3D",
-            "Không thể tạo WebGLRenderer trên trình duyệt này. Vui lòng thử tải lại trang."
+          showSceneFallback(
+            "Không khởi tạo được ngữ cảnh 3D",
+            "WebGL gặp sự cố khi khởi tạo trên thiết bị này. Vui lòng thử tải lại trang."
           );
           return;
         }
 
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(
-          Math.max(200, elSceneBox.clientWidth),
-          Math.max(200, elSceneBox.clientHeight)
+          Math.max(200, sceneBox.clientWidth),
+          Math.max(200, sceneBox.clientHeight)
         );
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-        elSceneBox.insertBefore(renderer.domElement, elSceneBox.firstChild);
+        sceneBox.insertBefore(renderer.domElement, sceneBox.firstChild);
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0xeef2ff);
 
         const camera = new THREE.PerspectiveCamera(
           45,
-          elSceneBox.clientWidth / Math.max(1, elSceneBox.clientHeight),
+          sceneBox.clientWidth / Math.max(1, sceneBox.clientHeight),
           0.1,
           80
         );
 
-        // Ánh sáng phòng & cửa sổ đón nắng
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0xfde68a, 0.85);
-        scene.add(hemiLight);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+        scene.add(ambientLight);
 
-        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.2);
-        sunLight.position.set(4.5, 7.5, 4.2);
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+        sunLight.position.set(4.5, 7, 4);
         sunLight.castShadow = true;
         sunLight.shadow.mapSize.width = 1024;
         sunLight.shadow.mapSize.height = 1024;
         scene.add(sunLight);
 
-        // Đèn cây ấm áp
-        const lampItem = getItemById("lamp");
-        const warmLampLight = new THREE.PointLight(0xffb703, 2.2, 7.5);
-        warmLampLight.position.set(lampItem.x, lampItem.h - 0.15, lampItem.z);
-        scene.add(warmLampLight);
+        const initLamp = items.find((i) => i.id === "lamp");
+        const warmPointLight = new THREE.PointLight(0xffb703, 1.8, 7.5);
+        warmPointLight.position.set(initLamp.x, initLamp.h, initLamp.z);
+        scene.add(warmPointLight);
 
         // Sàn gỗ, len tường, cửa sổ đón nắng & tranh treo tường
         const floorMesh = new THREE.Mesh(
           new THREE.BoxGeometry(ROOM_W, 0.16, ROOM_D),
-          new THREE.MeshStandardMaterial({ color: 0xe6c392, roughness: 0.72 })
+          new THREE.MeshStandardMaterial({ color: 0xe7c697, roughness: 0.72 })
         );
         floorMesh.position.y = -0.08;
         floorMesh.receiveShadow = true;
         scene.add(floorMesh);
 
         const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.65 });
+        const baseboardMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 });
 
         const backWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 2.7, 0.14), wallMat);
         backWall.position.set(0, 1.35, -ROOM_D / 2 - 0.07);
         backWall.receiveShadow = true;
         scene.add(backWall);
 
-        const backTrim = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 0.1, 0.16), trimMat);
-        backTrim.position.set(0, 0.05, -ROOM_D / 2 - 0.06);
-        scene.add(backTrim);
+        const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 0.1, 0.16), baseboardMat);
+        backBaseboard.position.set(0, 0.05, -ROOM_D / 2 - 0.06);
+        scene.add(backBaseboard);
 
         const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.7, ROOM_D), wallMat);
         leftWall.position.set(-ROOM_W / 2 - 0.07, 1.35, 0);
         leftWall.receiveShadow = true;
         scene.add(leftWall);
 
-        const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, ROOM_D), trimMat);
-        leftTrim.position.set(-ROOM_W / 2 - 0.06, 0.05, 0);
-        scene.add(leftTrim);
+        const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, ROOM_D), baseboardMat);
+        leftBaseboard.position.set(-ROOM_W / 2 - 0.06, 0.05, 0);
+        scene.add(leftBaseboard);
 
-        // Cửa sổ đón nắng trên tường trái
+        // Cửa sổ đón nắng có khung
         const windowGroup = new THREE.Group();
         windowGroup.position.set(-ROOM_W / 2 - 0.05, 1.45, -0.55);
-        const glassMat = new THREE.MeshStandardMaterial({
-          color: 0xbae6fd,
-          emissive: 0x7dd3fc,
-          emissiveIntensity: 0.4,
-          roughness: 0.15
-        });
-        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.24, 1.48), glassMat);
-        const winTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.56), wallMat);
-        winTop.position.y = 0.62;
-        const winBot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.56), wallMat);
-        winBot.position.y = -0.62;
-        windowGroup.add(winGlass, winTop, winBot);
+        const winGlass = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 1.24, 1.48),
+          new THREE.MeshStandardMaterial({
+            color: 0xbae6fd,
+            emissive: 0x7dd3fc,
+            emissiveIntensity: 0.35,
+            roughness: 0.15
+          })
+        );
+        const winFrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.56), wallMat);
+        winFrameTop.position.y = 0.62;
+        const winFrameBot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.56), wallMat);
+        winFrameBot.position.y = -0.62;
+        windowGroup.add(winGlass, winFrameTop, winFrameBot);
         scene.add(windowGroup);
 
-        // Tranh treo tường ấm cúng trên tường sau
+        // Tranh treo tường
         const artFrame = new THREE.Mesh(
-          new THREE.BoxGeometry(1.18, 0.8, 0.06),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+          new THREE.BoxGeometry(1.16, 0.78, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b })
         );
         artFrame.position.set(0.15, 1.55, -ROOM_D / 2 + 0.02);
         const artCanvas = new THREE.Mesh(
-          new THREE.BoxGeometry(1.04, 0.66, 0.07),
-          new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55 })
+          new THREE.BoxGeometry(1.02, 0.64, 0.07),
+          new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 })
         );
         artCanvas.position.set(0.15, 1.55, -ROOM_D / 2 + 0.025);
         scene.add(artFrame, artCanvas);
 
-        // Dựng 9 món đồ nội thất có chi tiết trực quan
+        function makeLabelSprite(text) {
+          const canvas = document.createElement("canvas");
+          canvas.width = 256;
+          canvas.height = 56;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
+          ctx.roundRect(14, 8, 228, 40, 12);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 20px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, 128, 29);
+          const tex = new THREE.CanvasTexture(canvas);
+          const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+          const sp = new THREE.Sprite(mat);
+          sp.scale.set(1.15, 0.25, 1);
+          return sp;
+        }
+
+        const meshMap = new Map();
         const pickables = [];
-        const itemMaterials = new Map();
         let lampShadeMat = null;
 
-        function buildFurniture(item) {
+        function buildDetailedFurniture(item) {
           const group = new THREE.Group();
-          group.position.set(item.x, 0, item.z);
-
-          const baseMat = new THREE.MeshStandardMaterial({
+          const primaryMat = new THREE.MeshStandardMaterial({
             color: item.color,
             roughness: 0.52,
             metalness: 0.05
           });
+          const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
           const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
           const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.2 });
 
-          function markPick(mesh) {
+          function tagPick(mesh) {
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             mesh.userData.itemId = item.id;
@@ -752,217 +1104,263 @@
           }
 
           if (item.id === "bed") {
-            const frame = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.22, item.d), baseMat));
+            const frame = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.22, item.d), primaryMat));
             frame.position.y = 0.11;
-            const headboard = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.84, 0.12), baseMat));
-            headboard.position.set(0, 0.42, -item.d / 2 + 0.06);
-            const mattress = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w - 0.12, 0.18, item.d - 0.14), whiteMat));
+            const headboard = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.85, 0.12), primaryMat));
+            headboard.position.set(0, 0.425, -item.d / 2 + 0.06);
+            const mattress = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w - 0.12, 0.18, item.d - 0.14), whiteMat));
             mattress.position.set(0, 0.31, 0.03);
-            const blanket = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w - 0.08, 0.2, item.d * 0.52), baseMat));
-            blanket.position.set(0, 0.33, item.d * 0.17);
+            const blanket = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w - 0.08, 0.2, item.d * 0.55), primaryMat));
+            blanket.position.set(0, 0.33, item.d * 0.16);
             [-0.36, 0.36].forEach((px) => {
-              const pillow = markPick(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.3), whiteMat));
+              const pillow = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.3), whiteMat));
               pillow.position.set(px, 0.45, -item.d / 2 + 0.34);
               group.add(pillow);
             });
             group.add(frame, headboard, mattress, blanket);
           } else if (item.id === "desk") {
-            const top = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.06, item.d), baseMat));
+            const top = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.06, item.d), primaryMat));
             top.position.y = item.h - 0.03;
             group.add(top);
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-              const leg = markPick(new THREE.Mesh(new THREE.BoxGeometry(0.06, item.h - 0.06, 0.06), darkMat));
+              const leg = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.06, item.h - 0.06, 0.06), darkMat));
               leg.position.set(sx * (item.w / 2 - 0.08), (item.h - 0.06) / 2, sz * (item.d / 2 - 0.08));
               group.add(leg);
             });
-            const lapBase = markPick(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.02, 0.25), darkMat));
-            lapBase.position.set(-0.1, item.h + 0.01, 0.04);
-            const lapScreen = markPick(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.02), darkMat));
-            lapScreen.position.set(-0.1, item.h + 0.13, -0.07);
-            lapScreen.rotation.x = -0.2;
-            group.add(lapBase, lapScreen);
+            const baseLap = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.02, 0.25), darkMat));
+            baseLap.position.set(-0.1, item.h + 0.01, 0.04);
+            const screenLap = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.02), darkMat));
+            screenLap.position.set(-0.1, item.h + 0.13, -0.07);
+            screenLap.rotation.x = -0.2;
+            group.add(baseLap, screenLap);
           } else if (item.id === "wardrobe") {
-            const cab = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, item.h, item.d), baseMat));
-            cab.position.y = item.h / 2;
-            const split = new THREE.Mesh(new THREE.BoxGeometry(0.02, item.h - 0.08, 0.02), darkMat);
-            split.position.set(0, item.h / 2, item.d / 2 + 0.005);
-            const hL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.03), whiteMat);
-            hL.position.set(-0.07, item.h * 0.52, item.d / 2 + 0.015);
-            const hR = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.03), whiteMat);
-            hR.position.set(0.07, item.h * 0.52, item.d / 2 + 0.015);
-            group.add(cab, split, hL, hR);
+            const cabinet = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, item.h, item.d), primaryMat));
+            cabinet.position.y = item.h / 2;
+            const seam = new THREE.Mesh(new THREE.BoxGeometry(0.02, item.h - 0.08, 0.02), darkMat);
+            seam.position.set(0, item.h / 2, item.d / 2 + 0.005);
+            const handleL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.03), whiteMat);
+            handleL.position.set(-0.07, item.h * 0.52, item.d / 2 + 0.015);
+            const handleR = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.03), whiteMat);
+            handleR.position.set(0.07, item.h * 0.52, item.d / 2 + 0.015);
+            group.add(cabinet, seam, handleL, handleR);
           } else if (item.id === "bookshelf") {
-            const shell = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, item.h, item.d), baseMat));
-            shell.position.y = item.h / 2;
-            group.add(shell);
+            const frame = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, item.h, item.d), primaryMat));
+            frame.position.y = item.h / 2;
+            group.add(frame);
             [0.42, 0.86, 1.3].forEach((sy, idx) => {
               const shelf = new THREE.Mesh(new THREE.BoxGeometry(item.w + 0.03, 0.03, item.d + 0.02), whiteMat);
               shelf.position.y = sy;
-              const books = new THREE.Mesh(
+              const book = new THREE.Mesh(
                 new THREE.BoxGeometry(item.w * 0.65, 0.24, 0.36),
                 new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? 0x38bdf8 : 0xfbbf24 })
               );
-              books.position.set(0, sy + 0.135, -0.12);
-              group.add(shelf, books);
+              book.position.set(0, sy + 0.135, -0.12);
+              group.add(shelf, book);
             });
           } else if (item.id === "sofa") {
-            const seat = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.32, item.d), baseMat));
+            const seat = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.32, item.d), primaryMat));
             seat.position.y = 0.16;
-            const back = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.42, 0.18), baseMat));
+            const back = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.42, 0.18), primaryMat));
             back.position.set(0, 0.51, item.d / 2 - 0.09);
-            const armL = markPick(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, item.d), baseMat));
+            const armL = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, item.d), primaryMat));
             armL.position.set(-item.w / 2 + 0.08, 0.42, 0);
-            const armR = markPick(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, item.d), baseMat));
+            const armR = tagPick(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, item.d), primaryMat));
             armR.position.set(item.w / 2 - 0.08, 0.42, 0);
             group.add(seat, back, armL, armR);
           } else if (item.id === "table") {
-            const top = markPick(new THREE.Mesh(new THREE.CylinderGeometry(item.w / 2, item.w / 2, 0.06, 24), baseMat));
+            const top = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(item.w / 2, item.w / 2, 0.06, 24), primaryMat));
             top.position.y = item.h - 0.03;
-            const leg = markPick(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, item.h - 0.06, 16), darkMat));
+            const leg = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, item.h - 0.06, 16), darkMat));
             leg.position.y = (item.h - 0.06) / 2;
             group.add(top, leg);
           } else if (item.id === "rug") {
-            const rug = markPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, item.h, item.d), baseMat));
+            const rug = tagPick(new THREE.Mesh(new THREE.BoxGeometry(item.w, item.h, item.d), primaryMat));
             rug.position.y = item.h / 2;
             group.add(rug);
           } else if (item.id === "lamp") {
-            const base = markPick(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.04, 18), darkMat));
+            const base = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.04, 18), darkMat));
             base.position.y = 0.02;
-            const pole = markPick(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, item.h - 0.32, 12), darkMat));
+            const pole = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, item.h - 0.32, 12), darkMat));
             pole.position.y = (item.h - 0.32) / 2;
             lampShadeMat = new THREE.MeshStandardMaterial({
               color: 0xfef08a,
               emissive: 0xf59e0b,
               emissiveIntensity: 0.65,
-              roughness: 0.4
+              roughness: 0.45
             });
-            const shade = markPick(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.32, 20), lampShadeMat));
+            const shade = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.32, 20), lampShadeMat));
             shade.position.y = item.h - 0.16;
             group.add(base, pole, shade);
           } else if (item.id === "plant") {
-            const pot = markPick(
-              new THREE.Mesh(
-                new THREE.CylinderGeometry(0.24, 0.18, 0.36, 18),
-                new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 })
-              )
-            );
+            const pot = tagPick(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.36, 18), woodMat));
             pot.position.y = 0.18;
-            const foliage1 = markPick(new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), baseMat));
-            foliage1.position.set(0, 0.56, 0);
-            const foliage2 = markPick(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), baseMat));
-            foliage2.position.set(0.14, 0.68, 0.08);
-            group.add(pot, foliage1, foliage2);
+            const crown1 = tagPick(new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), primaryMat));
+            crown1.position.set(0, 0.56, 0);
+            const crown2 = tagPick(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), primaryMat));
+            crown2.position.set(0.14, 0.68, 0.08);
+            group.add(pot, crown1, crown2);
           }
+
+          const label = makeLabelSprite(item.name);
+          const labelY = item.id === "plant" ? 1.08 : item.h + 0.28;
+          label.position.set(0, labelY, 0);
+          group.add(label);
+
+          group.position.set(item.x, 0, item.z);
+          group.rotation.y = (item.rot * Math.PI) / 180;
+          group.visible = item.visible;
 
           scene.add(group);
-          itemMaterials.set(item.id, baseMat);
+          meshMap.set(item.id, { group, primaryMat, label });
         }
 
-        FURNITURE_DATA.forEach(buildFurniture);
+        items.forEach(buildDetailedFurniture);
 
-        highlightSelectedThree = function () {
-          itemMaterials.forEach((mat, id) => {
-            const active = id === selectedId;
-            mat.emissive.setHex(active ? 0x1d4ed8 : 0x000000);
-            mat.emissiveIntensity = active ? 0.22 : 0;
-          });
-        };
-
-        applyLampState = function () {
-          warmLampLight.intensity = warmLampOn ? 2.2 : 0;
-          if (lampShadeMat) {
-            lampShadeMat.emissiveIntensity = warmLampOn ? 0.65 : 0;
-          }
-        };
-
-        // Camera & xoay bằng Pointer Events (không dùng OrbitControls)
+        // Camera & tự xoay bằng Pointer Events (không dùng OrbitControls)
         let camYaw = 0.65;
-        let camPitch = 0.56;
+        let camPitch = 0.58;
         let camDist = 8.2;
         let targetYaw = camYaw;
         let targetPitch = camPitch;
         let targetDist = camDist;
-        const lookAtPos = new THREE.Vector3(0, 0.65, 0);
-        const targetLookAtPos = new THREE.Vector3(0, 0.65, 0);
+        const lookAtTarget = new THREE.Vector3(0, 0.6, 0);
+        const desiredLookAt = new THREE.Vector3(0, 0.6, 0);
 
-        focusFurnitureCamera = function (id) {
-          const item = getItemById(id);
-          targetLookAtPos.set(item.x, Math.min(1.15, item.h * 0.6 + 0.15), item.z);
-          targetDist = 4.6;
+        applyLampLight = function () {
+          warmPointLight.intensity = warmLightOn ? 1.8 : 0;
+          if (lampShadeMat) {
+            lampShadeMat.emissiveIntensity = warmLightOn ? 0.65 : 0;
+          }
+          const lampObj = items.find((i) => i.id === "lamp");
+          if (lampObj) {
+            warmPointLight.position.set(lampObj.x, lampObj.h, lampObj.z);
+            warmPointLight.visible = warmLightOn && lampObj.visible;
+          }
         };
 
-        resetRoomCamera = function () {
-          targetLookAtPos.set(0, 0.65, 0);
-          targetYaw = 0.65;
-          targetPitch = 0.56;
-          targetDist = 8.2;
+        syncThreeFromState = function (focusSelected) {
+          items.forEach((item) => {
+            const entry = meshMap.get(item.id);
+            if (!entry) return;
+            entry.group.position.set(item.x, 0, item.z);
+            entry.group.rotation.y = (item.rot * Math.PI) / 180;
+            entry.group.visible = item.visible;
+            entry.primaryMat.color.set(item.color);
+            entry.primaryMat.emissive.setHex(item.id === selectedId ? 0x1d4ed8 : 0x000000);
+            entry.primaryMat.emissiveIntensity = item.id === selectedId ? 0.2 : 0;
+            entry.label.visible = showLabels && item.visible;
+          });
+
+          applyLampLight();
+
+          const sel = items.find((d) => d.id === selectedId);
+          if (sel && focusSelected) {
+            desiredLookAt.set(sel.x, Math.min(1.1, sel.h * 0.6), sel.z);
+            targetDist = 5.4;
+          }
+        };
+
+        setCameraPreset = function (mode) {
+          if (mode === "overview") {
+            desiredLookAt.set(0, 0.6, 0);
+            targetYaw = 0.65;
+            targetPitch = 0.58;
+            targetDist = 8.2;
+            camLabel.textContent = "Góc: Toàn cảnh";
+          } else if (mode === "top") {
+            desiredLookAt.set(0, 0, 0);
+            targetYaw = 0;
+            targetPitch = 1.38;
+            targetDist = 7.6;
+            camLabel.textContent = "Góc: Từ trên xuống";
+          } else if (mode === "desk") {
+            const d = items.find((i) => i.id === "desk");
+            desiredLookAt.set(d.x, 0.7, d.z);
+            targetYaw = 0.45;
+            targetPitch = 0.45;
+            targetDist = 4.2;
+            camLabel.textContent = "Góc: Bàn học";
+          } else if (mode === "rest") {
+            const b = items.find((i) => i.id === "bed");
+            desiredLookAt.set(b.x, 0.6, b.z);
+            targetYaw = -0.55;
+            targetPitch = 0.48;
+            targetDist = 4.6;
+            camLabel.textContent = "Góc: Nghỉ ngơi";
+          }
+        };
+
+        stepAutoRotate = function (dt) {
+          if (autoRotate) {
+            targetYaw += dt * 0.45;
+          }
         };
 
         const raycaster = new THREE.Raycaster();
         const pointerNDC = new THREE.Vector2();
-        const activePointers = new Map();
+        const pointers = new Map();
         let movedPx = 0;
-        let lastPinchDist = null;
+        let lastPinch = null;
 
-        elSceneBox.addEventListener("pointerdown", function (e) {
+        sceneBox.addEventListener("pointerdown", function (e) {
           if (e.target.closest(".fallback-box")) return;
-          try {
-            elSceneBox.setPointerCapture(e.pointerId);
-          } catch (_) {}
-          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try { sceneBox.setPointerCapture(e.pointerId); } catch (_) {}
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           movedPx = 0;
-          if (activePointers.size === 2) {
-            const pts = Array.from(activePointers.values());
-            lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            lastPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
           }
         });
 
-        elSceneBox.addEventListener("pointermove", function (e) {
-          if (!activePointers.has(e.pointerId)) return;
-          const prev = activePointers.get(e.pointerId);
+        sceneBox.addEventListener("pointermove", function (e) {
+          if (!pointers.has(e.pointerId)) return;
+          const prev = pointers.get(e.pointerId);
           const dx = e.clientX - prev.x;
           const dy = e.clientY - prev.y;
-          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-          if (activePointers.size === 1) {
+          if (pointers.size === 1) {
             movedPx += Math.hypot(dx, dy);
             targetYaw -= dx * 0.008;
-            targetPitch = Math.max(0.15, Math.min(1.42, targetPitch + dy * 0.006));
-          } else if (activePointers.size >= 2) {
-            const pts = Array.from(activePointers.values());
-            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-            if (lastPinchDist) {
-              targetDist = Math.max(3.2, Math.min(13.0, targetDist - (dist - lastPinchDist) * 0.02));
+            targetPitch = Math.max(0.15, Math.min(1.45, targetPitch + dy * 0.006));
+          } else if (pointers.size >= 2) {
+            const pts = Array.from(pointers.values());
+            const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (lastPinch) {
+              targetDist = Math.max(3.2, Math.min(13, targetDist - (d - lastPinch) * 0.02));
             }
-            lastPinchDist = dist;
+            lastPinch = d;
           }
         });
 
-        function onPointerEnd(e) {
-          const wasSingle = activePointers.size === 1;
-          activePointers.delete(e.pointerId);
-          if (activePointers.size < 2) lastPinchDist = null;
-
+        function onPointerUp(e) {
+          const wasSingle = pointers.size === 1;
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) lastPinch = null;
           if (wasSingle && movedPx < 7) {
-            const rect = elSceneBox.getBoundingClientRect();
+            const rect = sceneBox.getBoundingClientRect();
             pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
             raycaster.setFromCamera(pointerNDC, camera);
-            const hits = raycaster.intersectObjects(pickables, false);
+            const hits = raycaster
+              .intersectObjects(pickables, false)
+              .filter((h) => h.object.parent && h.object.parent.visible);
             if (hits.length > 0 && hits[0].object.userData.itemId) {
-              selectFurniture(hits[0].object.userData.itemId, true);
+              selectedId = hits[0].object.userData.itemId;
+              updateAll(true);
             }
           }
         }
 
-        elSceneBox.addEventListener("pointerup", onPointerEnd);
-        elSceneBox.addEventListener("pointercancel", onPointerEnd);
+        sceneBox.addEventListener("pointerup", onPointerUp);
+        sceneBox.addEventListener("pointercancel", onPointerUp);
 
-        elSceneBox.addEventListener(
+        sceneBox.addEventListener(
           "wheel",
           function (e) {
             e.preventDefault();
-            targetDist = Math.max(3.2, Math.min(13.0, targetDist + e.deltaY * 0.005));
+            targetDist = Math.max(3.2, Math.min(13, targetDist + e.deltaY * 0.005));
           },
           { passive: false }
         );
@@ -971,21 +1369,21 @@
         renderer.domElement.addEventListener("webglcontextlost", function (e) {
           e.preventDefault();
           contextLost = true;
-          showFallback(
-            "Ngữ cảnh đồ họa 3D tạm bị mất",
-            "Trình duyệt vừa giải phóng ngữ cảnh WebGL (webglcontextlost). Bạn có thể tải lại trang để khôi phục khung 3D."
+          showSceneFallback(
+            "Ngữ cảnh đồ họa 3D tạm bị gián đoạn",
+            "Trình duyệt vừa giải phóng bộ nhớ WebGL (webglcontextlost). Mặt bằng 2D và biểu đồ D3.js vẫn hoạt động — bạn có thể tải lại trang để khôi phục khung 3D."
           );
         });
 
         renderer.domElement.addEventListener("webglcontextrestored", function () {
           contextLost = false;
-          const fb = elSceneBox.querySelector(".fallback-box");
-          if (fb) fb.remove();
+          const msg = sceneBox.querySelector(".fallback-box");
+          if (msg) msg.remove();
         });
 
-        function onResize() {
-          const w = Math.max(200, elSceneBox.clientWidth);
-          const h = Math.max(200, elSceneBox.clientHeight);
+        function handleResize() {
+          const w = Math.max(200, sceneBox.clientWidth);
+          const h = Math.max(200, sceneBox.clientHeight);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -993,62 +1391,145 @@
         }
 
         if (typeof ResizeObserver !== "undefined") {
-          new ResizeObserver(onResize).observe(elSceneBox);
+          new ResizeObserver(handleResize).observe(sceneBox);
         } else {
-          window.addEventListener("resize", onResize);
+          window.addEventListener("resize", handleResize);
         }
 
-        let lastTime = performance.now();
+        let last = performance.now();
         function animate(now) {
           requestAnimationFrame(animate);
           if (contextLost) return;
-          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-          lastTime = now;
+          const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+          last = now;
+
+          stepAutoRotate(dt);
 
           camYaw += (targetYaw - camYaw) * Math.min(1, dt * 10);
           camPitch += (targetPitch - camPitch) * Math.min(1, dt * 10);
           camDist += (targetDist - camDist) * Math.min(1, dt * 10);
-          lookAtPos.lerp(targetLookAtPos, Math.min(1, dt * 8));
+          lookAtTarget.lerp(desiredLookAt, Math.min(1, dt * 8));
 
           const cosP = Math.cos(camPitch);
           camera.position.set(
-            lookAtPos.x + camDist * cosP * Math.sin(camYaw),
-            lookAtPos.y + camDist * Math.sin(camPitch),
-            lookAtPos.z + camDist * cosP * Math.cos(camYaw)
+            lookAtTarget.x + camDist * cosP * Math.sin(camYaw),
+            lookAtTarget.y + camDist * Math.sin(camPitch),
+            lookAtTarget.z + camDist * cosP * Math.cos(camYaw)
           );
-          camera.lookAt(lookAtPos);
+          camera.lookAt(lookAtTarget);
 
           renderer.render(scene, camera);
         }
 
-        highlightSelectedThree();
-        applyLampState();
+        syncThreeFromState(false);
         requestAnimationFrame(animate);
       }
 
-      // Đồng bộ chọn đối tượng giữa cảnh 3D và biểu đồ D3.js
-      function selectFurniture(id, flyCamera) {
-        selectedId = id;
-        updateSelectedUI();
-        highlightSelectedThree();
-        renderChartFn();
-        if (flyCamera) {
-          focusFurnitureCamera(id);
-        }
+      // =========================================================
+      // 3. Sự kiện điều khiển & đồng bộ toàn trang
+      // =========================================================
+      function updateAll(focusSelected) {
+        syncInspector();
+        syncThreeFromState(focusSelected);
+        updateKPIs();
+        renderFloorplan();
+        renderRankChart();
       }
 
-      elBtnLamp.addEventListener("click", function () {
-        warmLampOn = !warmLampOn;
-        elBtnLamp.textContent = "💡 Đèn cây ấm áp: " + (warmLampOn ? "Bật" : "Tắt");
-        elBtnLamp.classList.toggle("active", warmLampOn);
-        applyLampState();
+      sliderX.addEventListener("input", function () {
+        const sel = items.find((d) => d.id === selectedId);
+        if (!sel) return;
+        sel.x = parseFloat(sliderX.value);
+        clampPosition(sel);
+        updateAll(false);
       });
 
-      elBtnReset.addEventListener("click", function () {
-        resetRoomCamera();
+      sliderZ.addEventListener("input", function () {
+        const sel = items.find((d) => d.id === selectedId);
+        if (!sel) return;
+        sel.z = parseFloat(sliderZ.value);
+        clampPosition(sel);
+        updateAll(false);
       });
 
-      updateSelectedUI();
+      document.getElementById("btn-rot-left").addEventListener("click", function () {
+        const sel = items.find((d) => d.id === selectedId);
+        if (!sel) return;
+        sel.rot = (sel.rot - 45) % 360;
+        clampPosition(sel);
+        updateAll(false);
+      });
+
+      document.getElementById("btn-rot-right").addEventListener("click", function () {
+        const sel = items.find((d) => d.id === selectedId);
+        if (!sel) return;
+        sel.rot = (sel.rot + 45) % 360;
+        clampPosition(sel);
+        updateAll(false);
+      });
+
+      document.getElementById("btn-toggle-vis").addEventListener("click", function () {
+        const sel = items.find((d) => d.id === selectedId);
+        if (!sel) return;
+        sel.visible = !sel.visible;
+        updateAll(false);
+      });
+
+      document.querySelectorAll("#preset-bar .btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#preset-bar .btn").forEach(function (b) {
+            b.classList.remove("active");
+          });
+          btn.classList.add("active");
+          setCameraPreset(btn.dataset.cam);
+        });
+      });
+
+      const btnLamp = document.getElementById("btn-lamp");
+      btnLamp.addEventListener("click", function () {
+        warmLightOn = !warmLightOn;
+        btnLamp.textContent = "💡 Đèn ấm: " + (warmLightOn ? "Bật" : "Tắt");
+        btnLamp.classList.toggle("active", warmLightOn);
+        applyLampLight();
+      });
+
+      const btnLabels = document.getElementById("btn-labels");
+      btnLabels.addEventListener("click", function () {
+        showLabels = !showLabels;
+        btnLabels.textContent = "🏷️ Nhãn tên: " + (showLabels ? "Bật" : "Tắt");
+        btnLabels.classList.toggle("active", showLabels);
+        syncThreeFromState(false);
+      });
+
+      const btnAutoRotate = document.getElementById("btn-autorotate");
+      btnAutoRotate.addEventListener("click", function () {
+        autoRotate = !autoRotate;
+        btnAutoRotate.textContent = "🔄 Tự xoay: " + (autoRotate ? "Bật" : "Tắt");
+        btnAutoRotate.classList.toggle("active", autoRotate);
+      });
+
+      document.getElementById("btn-reset-all").addEventListener("click", function () {
+        items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+        selectedId = "bed";
+        warmLightOn = true;
+        showLabels = true;
+        autoRotate = false;
+
+        btnLamp.textContent = "💡 Đèn ấm: Bật";
+        btnLamp.classList.add("active");
+        btnLabels.textContent = "🏷️ Nhãn tên: Bật";
+        btnLabels.classList.add("active");
+        btnAutoRotate.textContent = "🔄 Tự xoay: Tắt";
+        btnAutoRotate.classList.remove("active");
+
+        document.querySelectorAll("#preset-bar .btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.cam === "overview");
+        });
+        setCameraPreset("overview");
+        updateAll(false);
+      });
+
+      updateAll(false);
     })();
   </script>
 </body>
